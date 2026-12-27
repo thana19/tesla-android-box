@@ -50,14 +50,14 @@ import kotlinx.coroutines.launch
 
 private const val TAG = "WebMirror"
 
-/** Pages of the launcher: the main page, the app list, the About page, or (0..4) the picker for that slot. */
+/** Pages of the launcher: the main page, the app list, the About page, or (0..5) the picker for that slot. */
 const val PAGE_MAIN = -2
 const val PAGE_APPS = -1
 const val PAGE_ABOUT = -3
 
 private const val EMAIL_URI = "mailto:thana.j@gmail.com"
 
-/** The box's home screen: Start and Stop, five app slots and the list of all apps. */
+/** The box's home screen: Start and Stop, six app slots and the list of all apps. */
 class LauncherActivity : ComponentActivity() {
 
     private lateinit var settings: Settings

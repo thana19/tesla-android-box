@@ -1,8 +1,11 @@
 package app.webmirror.android.launcher
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.RowScope
@@ -45,7 +48,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -55,6 +57,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -81,6 +84,7 @@ internal val SmallCell = Color(0xFF161A20)
 internal val SmallBorder = Color(0xFF333B45)
 internal val SmallText = Color(0xFFC3CAD3)
 private const val MAX_FONT_SCALE = 1.1f
+private val CellShape = RoundedCornerShape(14.dp)
 
 /**
  * Always dark, whatever the phone's theme: it is seen on the car screen. The font scale is capped so that the main
@@ -119,15 +123,18 @@ fun LauncherScreen(
     // Also while idle: a paused session, or one started elsewhere. While starting it cancels.
     val canStop = flow.phase != StartFlow.Phase.IDLE || service.running
 
+    // The grid and the bottom row are hidden together: the starting and problem panels take the whole body.
+    val gridShown = flow.phase == StartFlow.Phase.IDLE || flow.phase == StartFlow.Phase.READY
+
     Column(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
         StatusBar(hotspot, service.viewerCount, canStop) { confirmStop = true }
-        HorizontalDivider(color = Divider)
         Row(
-            modifier = Modifier.fillMaxWidth().weight(1f).padding(10.dp),
+            modifier = Modifier.fillMaxWidth().weight(1f)
+                .padding(start = 10.dp, end = 10.dp, top = if (gridShown) 4.dp else 10.dp, bottom = if (gridShown) 0.dp else 10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             val grid: @Composable (Modifier, Boolean) -> Unit = { modifier, small ->
-                SlotGrid(slots, apps, small, onSlot, onSlotHeld, onAllApps, onAbout, modifier)
+                SlotGrid(slots, apps, small, onSlot, onSlotHeld, modifier)
             }
             when (flow.phase) {
                 StartFlow.Phase.IDLE -> {
@@ -161,6 +168,7 @@ fun LauncherScreen(
                 StartFlow.Phase.READY -> grid(Modifier.weight(1f).fillMaxHeight(), false)
             }
         }
+        if (gridShown) BottomRow(onAllApps, onAbout)
     }
 
     if (confirmStop && canStop) {
@@ -180,7 +188,7 @@ fun LauncherScreen(
 private fun StatusBar(hotspot: Hotspot.State, viewers: Int, canStop: Boolean, onStop: () -> Unit) {
     val status = rememberBoxStatus()
     Row(
-        modifier = Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 10.dp),
+        modifier = Modifier.fillMaxWidth().height(50.dp).padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -193,8 +201,9 @@ private fun StatusBar(hotspot: Hotspot.State, viewers: Int, canStop: Boolean, on
         Button(
             onClick = onStop,
             enabled = canStop,
-            modifier = Modifier.height(44.dp),
-            shape = RoundedCornerShape(8.dp),
+            modifier = Modifier.width(82.dp).height(44.dp),
+            shape = RoundedCornerShape(22.dp),
+            contentPadding = PaddingValues(0.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = Color.White, contentColor = Background,
                 disabledContainerColor = Divider, disabledContentColor = Muted,
@@ -215,7 +224,7 @@ private fun StatusItem(icon: Int, text: String, color: Color = Color.White, desc
     }
 }
 
-/** The five slots, and "all apps" sharing the last cell with "about", 3 x 2. [small] is the quieter grid beside the Start button. */
+/** The six slots, 3 x 2, without frames. [small] is the quieter grid beside the Start button. */
 @Composable
 private fun SlotGrid(
     slots: List<Slot>,
@@ -223,46 +232,27 @@ private fun SlotGrid(
     small: Boolean,
     onSlot: (Slot) -> Unit,
     onSlotHeld: (Slot) -> Unit,
-    onAllApps: () -> Unit,
-    onAbout: () -> Unit,
     modifier: Modifier,
 ) {
     val packages = apps?.map { it.packageName }?.toSet()
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        for (row in (0..slots.size).chunked(3)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        for (row in slots.chunked(3)) {
             Row(modifier = Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                for (i in row) {
-                    val slot = slots.getOrNull(i)
-                    val cell = Modifier.weight(1f).fillMaxHeight()
-                    if (slot == null) {
-                        // Fixed: holding it does nothing.
-                        if (small) {
-                            Column(modifier = cell, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                HalfCell("แอปทั้งหมด", R.drawable.ic_box_all, true, Modifier.weight(1f).fillMaxWidth(), onAllApps)
-                                HalfCell("เกี่ยวกับแอป", R.drawable.ic_box_info, true, Modifier.weight(1f).fillMaxWidth(), onAbout)
-                            }
-                        } else {
-                            Row(modifier = cell, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                HalfCell("แอปทั้งหมด", R.drawable.ic_box_all, false, Modifier.weight(1f).fillMaxHeight(), onAllApps)
-                                HalfCell("เกี่ยวกับแอป", R.drawable.ic_box_info, false, Modifier.weight(1f).fillMaxHeight(), onAbout)
-                            }
-                        }
-                    } else {
-                        // A changed slot shows the app's own name and icon; the stored name stands in while it is gone.
-                        val entry = slot.custom?.let { ref ->
-                            apps?.firstOrNull { it.packageName == ref.packageName && it.activity == ref.activity }
-                                ?: apps?.firstOrNull { it.packageName == ref.packageName }
-                        }
-                        AppCell(
-                            entry?.label ?: slot.label, small, cell, onClick = { onSlot(slot) }, onHold = { onSlotHeld(slot) },
-                            installed = slot.isInstalled(packages),
-                        ) { size ->
-                            val own = entry?.icon
-                            when {
-                                slot.custom == null -> LineIcon(defaultIcon(slot.default), size)
-                                own != null -> Image(own, null, modifier = Modifier.size(size))
-                                else -> LineIcon(R.drawable.ic_box_dot, size)
-                            }
+                for (slot in row) {
+                    // A changed slot shows the app's own name and icon; the stored name stands in while it is gone.
+                    val entry = slot.custom?.let { ref ->
+                        apps?.firstOrNull { it.packageName == ref.packageName && it.activity == ref.activity }
+                            ?: apps?.firstOrNull { it.packageName == ref.packageName }
+                    }
+                    AppCell(
+                        entry?.label ?: slot.label, small, Modifier.weight(1f).fillMaxHeight(),
+                        onClick = { onSlot(slot) }, onHold = { onSlotHeld(slot) }, installed = slot.isInstalled(packages),
+                    ) { size ->
+                        val own = entry?.icon
+                        when {
+                            slot.custom == null -> LineIcon(defaultIcon(slot.default), size)
+                            own != null -> Image(own, null, modifier = Modifier.size(size))
+                            else -> LineIcon(R.drawable.ic_box_dot, size)
                         }
                     }
                 }
@@ -271,69 +261,77 @@ private fun SlotGrid(
     }
 }
 
+/** An app with no frame: the whole cell is the tap area, filled only while pressed. */
 @Composable
 private fun AppCell(
     label: String,
     small: Boolean,
     modifier: Modifier,
     onClick: () -> Unit,
-    onHold: (() -> Unit)?,
-    installed: Boolean = true,
+    onHold: () -> Unit,
+    installed: Boolean,
     icon: @Composable (Dp) -> Unit,
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val fontSize = if (small) 17.sp else 24.sp
     Column(
         modifier = modifier
             .alpha(if (installed) 1f else 0.4f)
-            .clip(shape)
-            .background(if (small) SmallCell else Cell)
-            .border(2.dp, if (small) SmallBorder else Border, shape)
+            .clip(CellShape)
+            .background(if (pressed) Cell else Color.Transparent)
             .combinedClickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
                 role = Role.Button,
                 onClickLabel = "เปิด",
-                onLongClickLabel = if (onHold == null) null else "เปลี่ยนแอปในช่องนี้",
-                hapticFeedbackEnabled = onHold != null,
-                onLongClick = onHold ?: {},
+                onLongClickLabel = "เปลี่ยนแอปในช่องนี้",
+                onLongClick = onHold,
                 onClick = onClick,
             )
             .semantics { if (!installed) stateDescription = "ยังไม่ได้ติดตั้ง" }
-            .padding(4.dp),
+            .padding(horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     ) {
-        icon(if (small) 30.dp else 52.dp)
+        icon(if (small) 38.dp else 54.dp)
         Text(
-            label, fontSize = if (small) 17.sp else 26.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-            overflow = TextOverflow.Ellipsis, color = if (small) SmallText else Color.White,
+            label, fontSize = fontSize, lineHeight = fontSize * 1.5f, letterSpacing = 0.sp, fontWeight = FontWeight.Normal,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (small) SmallText else Color.White,
         )
     }
 }
 
-/** Half of a grid cell: the icon above the label, or beside it in the [small] grid, where the halves are stacked. */
+/** "All apps" and "about", centred under everything else. */
 @Composable
-private fun HalfCell(label: String, icon: Int, small: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(if (small) 10.dp else 14.dp)
-    val box = modifier.clip(shape).background(if (small) SmallCell else Cell)
-        .border(2.dp, if (small) SmallBorder else Border, shape)
-        .clickable(role = Role.Button, onClickLabel = "เปิด", onClick = onClick).padding(4.dp)
-    val text: @Composable () -> Unit = {
-        Text(
-            // In dp: the half cell is only just wide enough, so the label must not grow with the phone's font size.
-            label, fontSize = with(LocalDensity.current) { (if (small) 14.dp else 17.dp).toSp() },
-            fontWeight = FontWeight.Bold, letterSpacing = 0.sp, maxLines = 1,
-            overflow = TextOverflow.Ellipsis, color = if (small) SmallText else Color.White,
-        )
+private fun BottomRow(onAllApps: () -> Unit, onAbout: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().height(58.dp),
+        horizontalArrangement = Arrangement.spacedBy(32.dp, Alignment.CenterHorizontally),
+    ) {
+        BottomButton("แอปทั้งหมด", R.drawable.ic_box_all, onAllApps)
+        BottomButton("เกี่ยวกับแอป", R.drawable.ic_box_info, onAbout)
     }
-    if (small) {
-        Row(box, Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
-            LineIcon(icon, 18.dp)
-            text()
-        }
-    } else {
-        Column(box, Arrangement.spacedBy(6.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-            LineIcon(icon, 38.dp)
-            text()
-        }
+}
+
+@Composable
+private fun BottomButton(label: String, icon: Int, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    Row(
+        modifier = Modifier.height(56.dp)
+            .clip(CellShape)
+            .background(if (pressed) Cell else Color.Transparent)
+            .clickable(
+                interactionSource = interaction, indication = LocalIndication.current,
+                role = Role.Button, onClickLabel = "เปิด", onClick = onClick,
+            )
+            .padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(painterResource(icon), null, modifier = Modifier.size(22.dp), tint = SmallText)
+        Text(label, fontSize = 17.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Normal, maxLines = 1, color = SmallText)
     }
 }
 
@@ -346,6 +344,7 @@ private fun defaultIcon(app: DefaultApp) = when (app) {
     DefaultApp.MUSIC -> R.drawable.ic_box_music
     DefaultApp.CHAT -> R.drawable.ic_box_chat
     DefaultApp.WEB -> R.drawable.ic_box_web
+    DefaultApp.STORE -> R.drawable.ic_box_store
 }
 
 /** Centred panel over the whole body; it scrolls only if something unusual (a long error) does not fit. */

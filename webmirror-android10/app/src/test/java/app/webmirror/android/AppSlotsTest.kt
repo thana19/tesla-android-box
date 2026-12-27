@@ -27,13 +27,13 @@ class AppSlotsTest {
 
     private val defaults = listOf(
         "com.google.android.apps.maps", "com.google.android.youtube", "com.google.android.apps.youtube.music",
-        "jp.naver.line.android", "com.android.chrome",
+        "jp.naver.line.android", "com.android.chrome", "com.android.vending",
     )
 
     @Test
     fun defaultSlots() {
         assertEquals(defaults, packages())
-        assertEquals(listOf("แผนที่", "YouTube", "เพลง", "LINE", "Chrome"), slots.slots().map { it.label })
+        assertEquals(listOf("แผนที่", "YouTube", "เพลง", "LINE", "Chrome", "Play Store"), slots.slots().map { it.label })
         assertTrue(slots.slots().all { it.custom == null })
     }
 
@@ -77,9 +77,66 @@ class AppSlotsTest {
         assertTrue(slots.slots().all { it.isInstalled(null) })
     }
 
+    /** A version line and [count] slot lines, the first one [first]. */
+    private fun data(version: String, count: Int, first: String = "") =
+        (listOf(version, first) + List(count - 1) { "" }).joinToString("\n")
+
+    @Test
+    fun versionOneDataKeepsItsFiveChoices() {
+        val chosen = List(5) { AppRef("com.example.app$it", "com.example.app$it.Main", "แอป $it") }
+        store.data = "1\n" + chosen.joinToString("\n") { "${it.packageName}\t${it.activity}\t${it.label}" }
+        assertEquals(chosen + null, slots.slots().map { it.custom })
+        assertEquals("com.android.vending", slots.slots()[5].app.packageName)
+    }
+
+    @Test
+    fun versionOneDataWithDefaultsAndPartialEntries() {
+        store.data = "1\n\ncom.example.video\t\t\n\n\ncom.example.web\t\tเว็บ"
+        assertEquals(
+            listOf(null, AppRef("com.example.video"), null, null, AppRef("com.example.web", label = "เว็บ"), null),
+            slots.slots().map { it.custom },
+        )
+    }
+
+    @Test
+    fun changingASlotUpgradesVersionOneData() {
+        store.data = data("1", 5, "com.example.podcast\tcom.example.podcast.Main\tพอดแคสต์")
+        slots.set(5, podcast)
+        assertEquals("2", store.data!!.substringBefore('\n'))
+        assertEquals(listOf(podcast, null, null, null, null, podcast), AppSlots(store).slots().map { it.custom })
+    }
+
+    @Test
+    fun versionTwoRoundTrip() {
+        val chosen = List(6) { AppRef("com.example.app$it", null, "แอป $it") }
+        chosen.forEachIndexed { i, app -> slots.set(i, app) }
+        assertEquals("2", store.data!!.substringBefore('\n'))
+        assertEquals(7, store.data!!.split('\n').size)
+        assertEquals(chosen, AppSlots(store).slots().map { it.custom })
+    }
+
+    @Test
+    fun playStoreSlotCanBeChangedAndReset() {
+        slots.set(5, podcast)
+        assertEquals(podcast, slots.slots()[5].custom)
+        slots.set(5, AppRef("com.android.vending", "x.Main", "Store"))
+        assertNull(slots.slots()[5].custom)
+    }
+
     @Test
     fun corruptDataFallsBackToDefaults() {
-        for (bad in listOf("", "garbage", "2\n\n\n\n\n", "1\n\n\n", "1\nbroken\n\n\n\n", "1\nnot a package\t\t\n\n\n\n")) {
+        val custom = "com.example.podcast\t\tP"
+        val malformed = listOf(
+            "", "garbage", "1", "2",
+            "1\nbroken\n\n\n\n", "1\nnot a package\t\t\n\n\n\n", "1\n$custom\n\n\n\ncom.a.b",
+            "2\nbroken\n\n\n\n\n", "2\n$custom\n\n\n\n\nnot a package\t\t", "2\n$custom\ta\n\n\n\n\n",
+        )
+        // Unknown versions, and v1 / v2 with the wrong number of slot lines.
+        val wrongCounts = listOf(
+            data("0", 5, custom), data("3", 6, custom),
+            data("1", 4, custom), data("1", 6, custom), data("2", 5, custom), data("2", 7, custom),
+        )
+        for (bad in malformed + wrongCounts) {
             store.data = bad
             assertEquals(bad, defaults, packages())
         }
@@ -91,7 +148,7 @@ class AppSlotsTest {
             override fun read(): String = throw ClassCastException()
             override fun write(data: String) = Unit
         })
-        assertEquals(5, broken.slots().count { it.custom == null })
+        assertEquals(6, broken.slots().count { it.custom == null })
     }
 
     @Test
