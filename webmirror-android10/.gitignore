@@ -1,0 +1,46 @@
+# Gradle / Android
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+app/build/
+app/release/
+*.apk
+*.aab
+*.hprof
+
+# Secrets: never commit certificates or keys
+*.p12
+*.jks
+*.pem
+*.keystore
+
+# Environment, IDE and OS files
+.env
+.env.*
+*.log
+.idea/
+.vscode/
+.fleet/
+*.swp
+Thumbs.db
+.kotlin/
+**/build/
+signing.properties
+keystore.properties
+*.p8
+*.pfx
+*.key
+
+# Website (Astro)
+website/node_modules/
+website/dist/
+website/.astro/
+
+# Local Claude Code / editor tooling
+.claude/

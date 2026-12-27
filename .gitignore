@@ -1,0 +1,28 @@
+# Local notes, history and assistant memory: never published
+.claude/
+.remember/
+backup/
+apk/
+probe/
+handoff.md
+plan.md
+TESTING.md
+fix.md
+CONTEXT.md
+docs/prd/
+html-plan/
+android10-https.patch
+
+# Secrets and build output
+*.p12
+*.jks
+*.pem
+*.key
+*.keystore
+.env*
+*.apk
+build/
+.gradle/
+.kotlin/
+local.properties
+.DS_Store
