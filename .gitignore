@@ -14,6 +14,7 @@ html-plan/
 android10-https.patch
 
 # Secrets and build output
+keystore/
 *.p12
 *.jks
 *.pem
