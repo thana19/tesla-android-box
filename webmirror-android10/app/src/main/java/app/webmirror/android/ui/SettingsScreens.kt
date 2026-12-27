@@ -762,7 +762,8 @@ private fun AboutSettings(onOpenHelp: () -> Unit) {
     Text("WebMirror", style = MaterialTheme.typography.titleLarge)
     Note("Version ${BuildConfig.VERSION_NAME}")
     Note("License: MIT")
-    Note("Includes the Concentus Opus encoder (BSD-3-Clause license).")
+    Note("Based on WebMirror by Daniel Košč. This version by Thana Chantrapong.")
+    Note("Credits and open source licenses: home screen > เกี่ยวกับแอป.")
     TextButton(onClick = onOpenHelp) { Text("Help") }
     HorizontalDivider()
     GroupTitle("Safety notice")

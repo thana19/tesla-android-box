@@ -62,6 +62,8 @@ class StreamHub(
         /** Typing (plan 2.1.5): the user chose the Tesla keyboard / that choice cannot work here (Android older than 13). */
         val kbdTesla: Boolean = false,
         val kbdUnsupported: Boolean = false,
+        /** Identifies the app's web page files (`hello.page`, see `PageId`), so a page from before an app update reloads itself; "" = unknown. */
+        val pageId: String = "",
     ) {
         /** "60 fps", "30 fps (fallback)" or "30 fps (phone hot)": the rate the stream really has, for the app and the page. */
         val fpsText: String get() = if (fpsLimit == FPS_LIMIT_HOT) "$fps fps (phone hot)" else if (fpsFallback) "$fps fps (fallback)" else "$fps fps"
@@ -78,7 +80,8 @@ class StreamHub(
         fun toJson(): String {
             val kbdJson = (if (kbdTesla) ",\"kbd\":\"tesla\"" else "") + (if (kbdUnsupported) ",\"kbdUnsupported\":true" else "")
             val fallbackJson = (if (fpsFallback) ",\"fpsFallback\":true" else "") + (if (fpsLimit.isNotEmpty()) ",\"fpsLimit\":${JsonText.quote(fpsLimit)}" else "")
-            return """{"t":"hello","v":$PROTOCOL_VERSION,"mode":"$mode","codec":"$codec","why":${JsonText.quote(why)},"encoder":${JsonText.quote(encoder + if (hardware == true) " (hw)" else if (hardware == false) " (sw)" else "")},"width":$width,"height":$height,"fps":$fps$fallbackJson,"audio":${audioJson()},"cfg":$cfg,"control":{"allowed":$controlAllowed,"ready":$controlReady,"ownerPresent":$controlOwnerPresent$kbdJson}}"""
+            val pageJson = if (pageId.isNotEmpty()) ",\"page\":${JsonText.quote(pageId)}" else ""
+            return """{"t":"hello","v":$PROTOCOL_VERSION$pageJson,"mode":"$mode","codec":"$codec","why":${JsonText.quote(why)},"encoder":${JsonText.quote(encoder + if (hardware == true) " (hw)" else if (hardware == false) " (sw)" else "")},"width":$width,"height":$height,"fps":$fps$fallbackJson,"audio":${audioJson()},"cfg":$cfg,"control":{"allowed":$controlAllowed,"ready":$controlReady,"ownerPresent":$controlOwnerPresent$kbdJson}}"""
         }
     }
 
@@ -460,7 +463,7 @@ class StreamHub(
     /** Forgets everything about the previous stream (used when mirroring stops). */
     fun reset() {
         synchronized(lock) {
-            info = HelloInfo(cfg = config.pageJson(), controlAllowed = info.controlAllowed, controlReady = info.controlReady, kbdTesla = info.kbdTesla, kbdUnsupported = info.kbdUnsupported)
+            info = HelloInfo(cfg = config.pageJson(), controlAllowed = info.controlAllowed, controlReady = info.controlReady, kbdTesla = info.kbdTesla, kbdUnsupported = info.kbdUnsupported, pageId = info.pageId)
             control.clearOwner()
             lastJpeg = null
             gop.clear()

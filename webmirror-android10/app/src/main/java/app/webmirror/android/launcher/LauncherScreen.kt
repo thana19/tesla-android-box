@@ -3,6 +3,7 @@ package app.webmirror.android.launcher
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -71,14 +72,14 @@ import app.webmirror.android.box.StartFlow
 
 private val Background = Color(0xFF0D1014)
 private val Accent = Color(0xFF1A73E8)
-private val Current = Color(0xFF7AB6FF)
-private val Muted = Color(0xFF8B95A3)
-private val Divider = Color(0xFF2A3038)
-private val Cell = Color(0xFF222933)
-private val Border = Color(0xFF56616F)
-private val SmallCell = Color(0xFF161A20)
-private val SmallBorder = Color(0xFF333B45)
-private val SmallText = Color(0xFFC3CAD3)
+internal val Current = Color(0xFF7AB6FF)
+internal val Muted = Color(0xFF8B95A3)
+internal val Divider = Color(0xFF2A3038)
+internal val Cell = Color(0xFF222933)
+internal val Border = Color(0xFF56616F)
+internal val SmallCell = Color(0xFF161A20)
+internal val SmallBorder = Color(0xFF333B45)
+internal val SmallText = Color(0xFFC3CAD3)
 private const val MAX_FONT_SCALE = 1.1f
 
 /**
@@ -104,6 +105,7 @@ fun LauncherScreen(
     onSlot: (Slot) -> Unit,
     onSlotHeld: (Slot) -> Unit,
     onAllApps: () -> Unit,
+    onAbout: () -> Unit,
     onGrantPermission: () -> Unit,
     onHotspotSettings: () -> Unit,
 ) {
@@ -125,7 +127,7 @@ fun LauncherScreen(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             val grid: @Composable (Modifier, Boolean) -> Unit = { modifier, small ->
-                SlotGrid(slots, apps, small, onSlot, onSlotHeld, onAllApps, modifier)
+                SlotGrid(slots, apps, small, onSlot, onSlotHeld, onAllApps, onAbout, modifier)
             }
             when (flow.phase) {
                 StartFlow.Phase.IDLE -> {
@@ -213,7 +215,7 @@ private fun StatusItem(icon: Int, text: String, color: Color = Color.White, desc
     }
 }
 
-/** The five slots and "all apps", 3 x 2. [small] is the quieter grid beside the Start button. */
+/** The five slots, and "all apps" sharing the last cell with "about", 3 x 2. [small] is the quieter grid beside the Start button. */
 @Composable
 private fun SlotGrid(
     slots: List<Slot>,
@@ -222,6 +224,7 @@ private fun SlotGrid(
     onSlot: (Slot) -> Unit,
     onSlotHeld: (Slot) -> Unit,
     onAllApps: () -> Unit,
+    onAbout: () -> Unit,
     modifier: Modifier,
 ) {
     val packages = apps?.map { it.packageName }?.toSet()
@@ -233,8 +236,16 @@ private fun SlotGrid(
                     val cell = Modifier.weight(1f).fillMaxHeight()
                     if (slot == null) {
                         // Fixed: holding it does nothing.
-                        AppCell("แอปทั้งหมด", small, cell, onClick = onAllApps, onHold = null) { size ->
-                            LineIcon(R.drawable.ic_box_all, size)
+                        if (small) {
+                            Column(modifier = cell, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                HalfCell("แอปทั้งหมด", R.drawable.ic_box_all, true, Modifier.weight(1f).fillMaxWidth(), onAllApps)
+                                HalfCell("เกี่ยวกับแอป", R.drawable.ic_box_info, true, Modifier.weight(1f).fillMaxWidth(), onAbout)
+                            }
+                        } else {
+                            Row(modifier = cell, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                HalfCell("แอปทั้งหมด", R.drawable.ic_box_all, false, Modifier.weight(1f).fillMaxHeight(), onAllApps)
+                                HalfCell("เกี่ยวกับแอป", R.drawable.ic_box_info, false, Modifier.weight(1f).fillMaxHeight(), onAbout)
+                            }
                         }
                     } else {
                         // A changed slot shows the app's own name and icon; the stored name stands in while it is gone.
@@ -295,6 +306,32 @@ private fun AppCell(
             label, fontSize = if (small) 17.sp else 26.sp, fontWeight = FontWeight.Bold, maxLines = 1,
             overflow = TextOverflow.Ellipsis, color = if (small) SmallText else Color.White,
         )
+    }
+}
+
+/** Half of a grid cell: the icon above the label, or beside it in the [small] grid, where the halves are stacked. */
+@Composable
+private fun HalfCell(label: String, icon: Int, small: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(if (small) 10.dp else 14.dp)
+    val box = modifier.clip(shape).background(if (small) SmallCell else Cell)
+        .border(2.dp, if (small) SmallBorder else Border, shape)
+        .clickable(role = Role.Button, onClickLabel = "เปิด", onClick = onClick).padding(4.dp)
+    val text: @Composable () -> Unit = {
+        Text(
+            label, fontSize = if (small) 14.sp else 17.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp, maxLines = 1,
+            overflow = TextOverflow.Ellipsis, color = if (small) SmallText else Color.White,
+        )
+    }
+    if (small) {
+        Row(box, Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+            LineIcon(icon, 18.dp)
+            text()
+        }
+    } else {
+        Column(box, Arrangement.spacedBy(6.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+            LineIcon(icon, 38.dp)
+            text()
+        }
     }
 }
 

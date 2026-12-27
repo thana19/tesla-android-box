@@ -46,6 +46,7 @@ fun AppsScreen(
     onUseDefault: () -> Unit,
     onDeviceSettings: () -> Unit,
     onMirrorSettings: () -> Unit,
+    onAbout: () -> Unit,
     onSetHome: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -80,18 +81,19 @@ fun AppsScreen(
             items(apps.orEmpty(), key = { it.packageName + "/" + it.activity }) { app ->
                 AppRow(app.label, { onApp(app) }) { app.icon?.let { Image(it, null, modifier = Modifier.size(40.dp)) } }
             }
-            // The device's settings are an app of their own too, so the picker does not need these two.
+            // The device's settings are an app of their own too, so the picker does not need these rows.
             if (slot == null) {
                 item { AppRow("การตั้งค่าเครื่อง", onDeviceSettings) { RowIcon(R.drawable.ic_box_settings) } }
                 item { AppRow("ตั้งค่า WebMirror", onMirrorSettings) { RowIcon(R.drawable.ic_box_screen) } }
+                item { AppRow("เกี่ยวกับแอป", onAbout) { RowIcon(R.drawable.ic_box_info) } }
             }
         }
     }
 }
 
 @Composable
-private fun HeaderButton(label: String, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, modifier = Modifier.height(48.dp), shape = RoundedCornerShape(8.dp)) {
+internal fun HeaderButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    OutlinedButton(onClick = onClick, modifier = modifier.height(48.dp), shape = RoundedCornerShape(8.dp)) {
         Text(label, fontSize = 17.sp, color = Color.White)
     }
 }

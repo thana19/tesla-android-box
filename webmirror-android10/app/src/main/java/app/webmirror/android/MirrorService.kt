@@ -47,6 +47,7 @@ import app.webmirror.android.net.carCannotReach
 import app.webmirror.android.net.VirtualIpService
 import app.webmirror.android.net.Ipv4
 import android.net.VpnService
+import app.webmirror.android.server.PageId
 import app.webmirror.android.server.WebServer
 import app.webmirror.android.stream.StreamConfig
 import app.webmirror.android.stream.Pairing
@@ -110,7 +111,11 @@ data class ServiceState(
  */
 class MirrorService : Service() {
 
-    private val hub by lazy { StreamHub().also { it.pairing = Pairing(Settings(this).pairingStore()) } }
+    private val hub by lazy { StreamHub().also { h ->
+            h.pairing = Pairing(Settings(this).pairingStore())
+            val pageId = PageId.of(applicationContext.assets)
+            h.update { it.copy(pageId = pageId) }
+        } }
     private var server: WebServer? = null
     private var tlsServer: WebServer? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)

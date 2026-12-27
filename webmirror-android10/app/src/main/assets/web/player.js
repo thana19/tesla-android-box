@@ -1303,6 +1303,21 @@
     else if (ev.key && ev.key.length === 1) pairKey(ev.key);
   });
 
+  // PAGE-ID-BEGIN (pure, tested by app/src/test/js/pageid.test.js)
+  // Returns a function that takes hello.page and says whether the app now has other page files than when this page
+  // first connected. After a reload the watch starts again, so this can never cause a reload loop.
+  function pageIdWatch() {
+    let first = '';
+    return function (id) {
+      if (typeof id !== 'string' || !id) return false; // older apps send none
+      if (!first) first = id;
+      return id !== first;
+    };
+  }
+  // PAGE-ID-END
+
+  const pageChanged = pageIdWatch();
+
   function onText(text) {
     let m;
     try { m = JSON.parse(text); } catch (e) { return; }
@@ -1311,6 +1326,10 @@
     } else if (m.t === 'paired') {
       onPaired(m);
     } else if (m.t === 'hello') {
+      if (pageChanged(m.page)) { // the app was updated while this page stayed open
+        location.reload();
+        return;
+      }
       if (pairing) hidePair();
       hello = m;
       applyCfg(m.cfg);

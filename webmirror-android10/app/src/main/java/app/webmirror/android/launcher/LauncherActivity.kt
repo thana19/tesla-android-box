@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import app.webmirror.android.AudioMode
@@ -49,9 +50,12 @@ import kotlinx.coroutines.launch
 
 private const val TAG = "WebMirror"
 
-/** Pages of the launcher: the main page, the app list, or (0..4) the picker for that slot. */
+/** Pages of the launcher: the main page, the app list, the About page, or (0..4) the picker for that slot. */
 const val PAGE_MAIN = -2
 const val PAGE_APPS = -1
+const val PAGE_ABOUT = -3
+
+private const val EMAIL_URI = "mailto:thana.j@gmail.com"
 
 /** The box's home screen: Start and Stop, five app slots and the list of all apps. */
 class LauncherActivity : ComponentActivity() {
@@ -61,6 +65,8 @@ class LauncherActivity : ComponentActivity() {
     private var poll: Job? = null
     private var safetyAccepted by mutableStateOf(false)
     private var page by mutableIntStateOf(PAGE_MAIN)
+    /** Where About was opened from, so that closing it returns there. */
+    private var aboutFrom by mutableIntStateOf(PAGE_MAIN)
     private var slots by mutableStateOf(emptyList<Slot>())
     private var isHome by mutableStateOf(true)
 
@@ -83,6 +89,7 @@ class LauncherActivity : ComponentActivity() {
         })
         slots = appSlots.slots()
         page = savedInstanceState?.getInt(KEY_PAGE, PAGE_MAIN) ?: PAGE_MAIN
+        aboutFrom = savedInstanceState?.getInt(KEY_ABOUT_FROM, PAGE_MAIN) ?: PAGE_MAIN
 
         // The same start-up care as MainActivity: the box may never open that one. Disk, key store and WorkManager
         // work goes off the main thread (all of it is thread-safe), so a cold start as home stays quick.
@@ -110,7 +117,7 @@ class LauncherActivity : ComponentActivity() {
                 }
                 val apps by AllApps.apps.collectAsState()
                 // Back never leaves the home screen.
-                BackHandler { page = PAGE_MAIN }
+                BackHandler { page = if (page == PAGE_ABOUT) aboutFrom else PAGE_MAIN }
                 if (page == PAGE_MAIN) {
                     LauncherScreen(
                         slots = slots,
@@ -118,8 +125,15 @@ class LauncherActivity : ComponentActivity() {
                         onSlot = { openSlot(it, apps) },
                         onSlotHeld = { page = it.index },
                         onAllApps = { page = PAGE_APPS },
+                        onAbout = { aboutFrom = PAGE_MAIN; page = PAGE_ABOUT },
                         onGrantPermission = ::grantPermission,
                         onHotspotSettings = ::openHotspotSettings,
+                    )
+                } else if (page == PAGE_ABOUT) {
+                    AboutScreen(
+                        onOpenUrl = { openLink(Intent(Intent.ACTION_VIEW, it.toUri())) },
+                        onEmail = { openLink(Intent(Intent.ACTION_SENDTO, EMAIL_URI.toUri())) },
+                        onClose = { page = aboutFrom },
                     )
                 } else {
                     val slot = slots.getOrNull(page)
@@ -143,6 +157,7 @@ class LauncherActivity : ComponentActivity() {
                         },
                         onDeviceSettings = { if (launch(Intent(ACTION_SETTINGS))) page = PAGE_MAIN },
                         onMirrorSettings = { if (launch(Intent(this, MainActivity::class.java))) page = PAGE_MAIN },
+                        onAbout = { aboutFrom = PAGE_APPS; page = PAGE_ABOUT },
                         onSetHome = ::openHomeSettings,
                         onClose = { page = PAGE_MAIN },
                     )
@@ -154,6 +169,7 @@ class LauncherActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(KEY_PAGE, page)
+        outState.putInt(KEY_ABOUT_FROM, aboutFrom)
     }
 
     /** Home (or the icon) pressed while the launcher is already there. */
@@ -220,6 +236,10 @@ class LauncherActivity : ComponentActivity() {
         return started
     }
 
+    private fun openLink(intent: Intent) {
+        if (!tryStart(intent)) toast("ไม่มีแอปสำหรับเปิดลิงก์นี้")
+    }
+
     private fun tryStart(intent: Intent): Boolean = try {
         startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
         true
@@ -263,5 +283,6 @@ class LauncherActivity : ComponentActivity() {
         const val KEY_SLOTS = "slots"
         const val KEY_AUDIO_SET = "audioSet"
         const val KEY_PAGE = "page"
+        const val KEY_ABOUT_FROM = "aboutFrom"
     }
 }

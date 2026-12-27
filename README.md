@@ -287,7 +287,7 @@ The launcher is currently in Thai only. The rest of the app is in English.
 
 ## Updating and uninstalling
 
-**Update:** press **หยุด** (Stop) and install the new APK over the old one. If you build it yourself, use the same signing key. Then **reload the page in the car browser**. The car can reconnect with the old page still open, and changes to the page only take effect after a reload.
+**Update:** press **หยุด** (Stop) and install the new APK over the old one. If you build it yourself, use the same signing key. Then **reload the page in the car browser**. The car can reconnect with the old page still open, and changes to the page only take effect after a reload. Versions after 0.3.9-a10.1 (source only for now) reload the page by themselves.
 
 **Uninstall:** choose your original home app first, then run:
 
@@ -381,7 +381,7 @@ There is no server to deploy. A new version is installed on the phone as describ
 
 ## Credits and license
 
-Based on [WebMirror](https://github.com/danyk20/WebMirror), copyright (c) 2026 Daniel Košč, released under the [MIT License](LICENSE). Changes in this repository are released under the same license. Third-party notices, including Concentus, are in [THIRD_PARTY_NOTICES.md](webmirror-android10/THIRD_PARTY_NOTICES.md).
+Based on [WebMirror](https://github.com/danyk20/WebMirror), copyright (c) 2026 Daniel Košč, released under the [MIT License](LICENSE). Changes in this repository are released under the same license. Third-party notices, including Concentus, are in [THIRD_PARTY_NOTICES.md](webmirror-android10/THIRD_PARTY_NOTICES.md). Versions after 0.3.9-a10.1 also show the credits and full licenses in the app, under **เกี่ยวกับแอป** (About) on the launcher.
 
 The README inside `webmirror-android10/` is the original project's, and its download links and signing fingerprint refer to the original app, not to this version.
 
