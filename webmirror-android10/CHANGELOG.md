@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.9-a10.3] - 2026-12-28
+
+### Changed
+
+- New launcher design without frames: larger, thinner icons. All apps and About moved to a row at the bottom.
+
+### Added
+
+- Play Store as the sixth app button. All six buttons can be changed; earlier choices are kept.
+
 ## [0.3.9-a10.2] - 2026-12-28
 
 ### Added

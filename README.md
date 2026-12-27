@@ -31,7 +31,7 @@ This is a modified version of [WebMirror](https://github.com/danyk20/WebMirror) 
 
 **Added in this version**
 
-- **Launcher** with six large buttons (Maps, YouTube, Music, LINE, Chrome, All apps) that are easy to hit on the car screen. Five of them can be changed.
+- **Launcher** with six large buttons (Maps, YouTube, Music, LINE, Chrome, Play Store) that are easy to hit on the car screen. Each one can be changed to another app. All apps and About are in the row below.
 - **One-tap start:** turns on the hotspot, then starts mirroring.
 - **Automatic stop** after 5 minutes without charging power, or 15 minutes without a car connected.
 - **Home and Back buttons** on the car page, so you can leave any app without touching the phone.
@@ -246,7 +246,7 @@ The top row shows the time, hotspot state, number of connected car screens, char
 
 ### Change an app button
 
-Press and hold one of the first five buttons, then pick another app. **ใช้แอปเดิม** restores the default. The last cell, split between All apps and About, cannot be changed.
+Press and hold any of the six buttons, then pick another app. **ใช้แอปเดิม** restores the default. All apps and About in the bottom row cannot be changed.
 
 ![Choosing an app for a button](docs/screenshots/pick-app.png)
 
