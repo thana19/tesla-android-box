@@ -55,14 +55,34 @@ This is a modified version of [WebMirror](https://github.com/danyk20/WebMirror) 
 | Mobile data | A SIM whose plan allows hotspot use |
 | Car | A Tesla with a web browser. **Only tested on a Model 3 Highland.** |
 | Power | A USB port or charger in the car |
-| Computer | macOS or Linux with JDK 17, the Android SDK and `adb`, to build and install the app |
+| Computer | Optional. Needed only to build from source, or for the `adb` commands below. |
 | DuckDNS account | Free. Needed for HTTPS, and so for smooth video |
 
 ## Installation
 
-There is no ready-made APK yet, so you build the app from source.
+### Option A: download the APK
 
-### 1. Get the source and the tools
+1. On the phone, open the [latest release](https://github.com/thana19/tesla-android-box/releases/latest) and download the `.apk` file.
+2. Open the file. Allow installs from your browser or file manager when Android asks, for that app only.
+3. Tap **Install**, then continue with [First-time setup on the phone](#first-time-setup-on-the-phone).
+
+You can also install it from a computer with `adb install -r <file>.apk`.
+
+To check that the file is genuine, compare the certificate with this one:
+
+```bash
+apksigner verify --print-certs Tesla-Android-Box-<version>.apk
+```
+
+```
+SHA-256: 9E:18:9B:15:5D:AA:D5:BD:42:E6:1B:9B:B3:74:46:D6:67:35:AC:19:D3:FE:F2:A7:98:79:5C:35:0B:54:7F:05
+```
+
+The app is called **WebMirror A10**. It can stay installed next to the original WebMirror, but do not run both at once because they use the same ports.
+
+### Option B: build from source
+
+#### 1. Get the source and the tools
 
 ```bash
 git clone https://github.com/thana19/tesla-android-box.git
@@ -79,7 +99,7 @@ sdkmanager "platform-tools" "platforms;android-37.0"
 sdkmanager --licenses
 ```
 
-### 2. Create a signing key (once)
+#### 2. Create a signing key (once)
 
 Android only installs an update over an existing app when both are signed with the same key. **Keep this file and its password safe, and never commit them.**
 
@@ -88,7 +108,7 @@ keytool -genkeypair -v -keystore ~/tesla-box.keystore -alias teslabox \
   -keyalg RSA -keysize 2048 -validity 10000
 ```
 
-### 3. Build
+#### 3. Build
 
 ```bash
 export SIGNING_KEYSTORE_FILE=~/tesla-box.keystore
@@ -101,7 +121,7 @@ export SIGNING_KEY_PASSWORD="$SIGNING_STORE_PASSWORD"
 
 The APK is written to `app/build/outputs/apk/github/release/app-github-release.apk`.
 
-### 4. Install on the phone
+#### 4. Install on the phone
 
 1. On the phone, open **Settings > About phone** and tap **MIUI version** (or **Build number**) seven times to unlock Developer options.
 2. In **Developer options**, turn on **USB debugging**. On Xiaomi phones also turn on **Install via USB**.
@@ -115,7 +135,7 @@ The APK is written to `app/build/outputs/apk/github/release/app-github-release.a
 
 5. On Xiaomi phones, tap **Install** on the phone as soon as the prompt appears. If you miss it, MIUI treats that as a refusal (see [Troubleshooting](#troubleshooting)).
 
-The app is called **WebMirror A10**. It can stay installed next to the original WebMirror, but do not run both at once because they use the same ports.
+An app you build yourself has a different signature, so it cannot update an app installed from the APK above, or the other way round.
 
 ## First-time setup on the phone
 
@@ -267,7 +287,7 @@ The launcher is currently in Thai only. The rest of the app is in English.
 
 ## Updating and uninstalling
 
-**Update:** press **หยุด** (Stop), build again with the same signing key, and run `adb install -r` again. Then **reload the page in the car browser**. The car can reconnect with the old page still open, and changes to the page only take effect after a reload.
+**Update:** press **หยุด** (Stop) and install the new APK over the old one. If you build it yourself, use the same signing key. Then **reload the page in the car browser**. The car can reconnect with the old page still open, and changes to the page only take effect after a reload.
 
 **Uninstall:** choose your original home app first, then run:
 
