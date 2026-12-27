@@ -318,7 +318,9 @@ private fun HalfCell(label: String, icon: Int, small: Boolean, modifier: Modifie
         .clickable(role = Role.Button, onClickLabel = "เปิด", onClick = onClick).padding(4.dp)
     val text: @Composable () -> Unit = {
         Text(
-            label, fontSize = if (small) 14.sp else 17.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp, maxLines = 1,
+            // In dp: the half cell is only just wide enough, so the label must not grow with the phone's font size.
+            label, fontSize = with(LocalDensity.current) { (if (small) 14.dp else 17.dp).toSp() },
+            fontWeight = FontWeight.Bold, letterSpacing = 0.sp, maxLines = 1,
             overflow = TextOverflow.Ellipsis, color = if (small) SmallText else Color.White,
         )
     }

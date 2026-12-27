@@ -246,7 +246,7 @@ The top row shows the time, hotspot state, number of connected car screens, char
 
 ### Change an app button
 
-Press and hold one of the first five buttons, then pick another app. **ใช้แอปเดิม** restores the default. The sixth button, All apps, cannot be changed.
+Press and hold one of the first five buttons, then pick another app. **ใช้แอปเดิม** restores the default. The last cell, split between All apps and About, cannot be changed.
 
 ![Choosing an app for a button](docs/screenshots/pick-app.png)
 
@@ -272,6 +272,7 @@ The launcher is currently in Thai only. The rest of the app is in English.
 | แผนที่ | Maps |
 | เพลง | Music (YouTube Music) |
 | แอปทั้งหมด | All apps |
+| เกี่ยวกับแอป | About |
 | หน้าหลัก | Home |
 | ย้อนกลับ | Back |
 | จอรถ | Connected car screens |
@@ -287,7 +288,7 @@ The launcher is currently in Thai only. The rest of the app is in English.
 
 ## Updating and uninstalling
 
-**Update:** press **หยุด** (Stop) and install the new APK over the old one. If you build it yourself, use the same signing key. Then **reload the page in the car browser**. The car can reconnect with the old page still open, and changes to the page only take effect after a reload. Versions after 0.3.9-a10.1 (source only for now) reload the page by themselves.
+**Update:** press **หยุด** (Stop) and install the new APK over the old one. If you build it yourself, use the same signing key. The page in the car browser reloads itself when it changed. Coming from 0.3.9-a10.1, reload it by hand one last time.
 
 **Uninstall:** choose your original home app first, then run:
 
@@ -304,7 +305,7 @@ adb uninstall app.webmirror.android10
 | The car page does not open | Check that the car is on the phone's hotspot and that the address has `https://` and `:8443`. As a test, open `http://169.254.77.1:8080`, which works without a certificate but is less smooth. |
 | Video is only about 15 fps | You are probably on the HTTP address. Use the HTTPS address. |
 | Video stutters | Move the phone closer to the screen, away from metal and closed compartments. Turn off Bluetooth on the phone if you do not need it. In **Settings > Video & quality**, choose **Smoother**. |
-| Lips and sound do not match | Reload the car page, especially after an update. |
+| Lips and sound do not match | Reload the car page. |
 | Touch does not work | Check that the car page says **Control on**. If the phone still ignores touches, turn on Autostart, set the battery option to No restrictions, force stop the app, turn its accessibility service off and on, and start again. |
 | The connection drops when you shift into Drive | Turn on **Remain connected in Drive** for the hotspot in the car's Wi-Fi settings. |
 | Connected to the hotspot, but no internet | Your carrier's hotspot APN may be wrong. On our phone, the main APN needed the type `default,supl,dun`. Note the original value before you change it. |
@@ -381,7 +382,7 @@ There is no server to deploy. A new version is installed on the phone as describ
 
 ## Credits and license
 
-Based on [WebMirror](https://github.com/danyk20/WebMirror), copyright (c) 2026 Daniel Košč, released under the [MIT License](LICENSE). Changes in this repository are released under the same license. Third-party notices, including Concentus, are in [THIRD_PARTY_NOTICES.md](webmirror-android10/THIRD_PARTY_NOTICES.md). Versions after 0.3.9-a10.1 also show the credits and full licenses in the app, under **เกี่ยวกับแอป** (About) on the launcher.
+Based on [WebMirror](https://github.com/danyk20/WebMirror), copyright (c) 2026 Daniel Košč, released under the [MIT License](LICENSE). Changes in this repository are released under the same license. Third-party notices, including Concentus, are in [THIRD_PARTY_NOTICES.md](webmirror-android10/THIRD_PARTY_NOTICES.md). The app shows the credits and full licenses under **เกี่ยวกับแอป** (About) on the launcher.
 
 The README inside `webmirror-android10/` is the original project's, and its download links and signing fingerprint refer to the original app, not to this version.
 

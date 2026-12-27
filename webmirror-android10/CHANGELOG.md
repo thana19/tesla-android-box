@@ -5,10 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.9-a10.2] - 2026-12-28
+
 ### Added
 
 - The page in the car reloads itself after the app was updated, so it no longer keeps running the old page until somebody reloads it.
-- About page in the launcher (all apps) with credits, contacts and the open source licences.
+- About page, opened from the launcher, with credits, contacts and the open source licences.
 
 ## [0.3.9] - 2026-12-09
 
