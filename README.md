@@ -1,5 +1,7 @@
 # Tesla Android Box
 
+**English** | [ภาษาไทย](README.th.md)
+
 Turn a spare Android 10 phone into an always-in-the-car "box" whose screen, sound and touch work in the **Tesla web browser**, over the phone's own Wi-Fi hotspot. No adapter, no cable to the screen, and nothing to install in the car.
 
 This is a modified version of [WebMirror](https://github.com/danyk20/WebMirror) 0.3.9 by Daniel Košč (MIT). It adds a big-button launcher, one-tap start, automatic stop, and fixes for Android 10 and MIUI. It is not affiliated with Tesla or with the WebMirror project.
